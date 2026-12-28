@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Növbətçi cədvəli</title>
+<style>
+:root{color-scheme:light;--bg:#eef2f4;--card:#fff;--text:#17262e;--muted:#5d6f79;--line:#d5dee3;--accent:#0b6e75;--on:#fff;--s2:#7a4fb5;--s1:#0b7a4b;--g:#b45a09;--off:#e4eaed;--hol:#fde8e8;--hi:#fff1a8}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#101a20;--card:#18252d;--text:#e4edf1;--muted:#9bb0ba;--line:#2e414c;--accent:#48c2c9;--on:#082a2d;--s2:#c4a1f2;--s1:#62d3a0;--g:#f2ad63;--off:#141f26;--hol:#42232a;--hi:#5c5214}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 "Segoe UI",system-ui,sans-serif;padding:20px}
+main{max-width:1100px;margin:auto}
+h1{margin:0;font-size:28px}
+p{margin:4px 0 16px;color:var(--muted)}
+section,details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+summary{cursor:pointer;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+label{font-size:13px;color:var(--muted);display:block}
+input,select,textarea{width:100%;margin-top:4px;padding:8px;font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:8px}
+textarea{min-height:200px}
+button{font:inherit;font-weight:600;padding:8px 14px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:var(--on);cursor:pointer}
+button.ghost{background:transparent;color:var(--accent)}
+:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+table{width:100%;border-collapse:collapse}
+th,td{padding:9px 8px;text-align:left;border-bottom:1px solid var(--line)}
+th{font-size:13px}
+.s2{color:var(--s2)}.s1{color:var(--s1)}.g{color:var(--g)}
+tr.off{background:var(--off);color:var(--muted)}
+tr.hol{background:var(--hol)}
+tr.today{box-shadow:inset 4px 0 var(--accent)}
+mark{background:var(--hi);color:inherit;border-radius:4px;padding:1px 4px;font-weight:700}
+small{display:block;color:var(--muted)}
+#warn{color:var(--g);font-weight:600}
+#counts td,#counts th{padding:5px 8px}
+
+/* Təqvim (ayrı bayram seçimi) */
+.cal-head{display:flex;justify-content:space-between;align-items:center;margin:12px 0 8px;gap:8px;flex-wrap:wrap}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.cal-dow{font-size:12px;font-weight:700;color:var(--muted);text-align:center;padding:4px 0}
+.cal-day{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:8px;padding:8px 6px;min-height:54px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;font-weight:600}
+.cal-day small{font-size:11px;font-weight:500}
+.cal-day.empty{border-color:transparent;background:transparent;cursor:default}
+.cal-day.wknd{background:var(--off);color:var(--muted);cursor:not-allowed}
+.cal-day.is-hol{background:var(--hol);border-color:#d97777;color:#991b1b}
+@media(prefers-color-scheme:dark){.cal-day.is-hol{color:#fecaca}}
+
+@media(max-width:700px){
+ body{padding:10px}
+ #plan thead{display:none}
+ #plan tr{display:block;padding:8px;border-bottom:1px solid var(--line)}
+ #plan td{display:flex;justify-content:space-between;gap:10px;border:0;padding:3px 4px}
+ #plan td::before{content:attr(data-l);color:var(--muted)}
+ #plan td:empty{display:none}
+}
+@media print{details,.bar,.no-print,p{display:none!important}body{background:#fff;padding:0;font-size:11px}section{border:0;padding:0}th,td{padding:3px 6px}}
+</style>
+</head>
+<body>
+<main>
+<h1 id="title">Növbətçi cədvəli</h1>
+<p>Aylıq növbətçi bölgüsü. GitHub-da yeniləmək üçün dəyişiklikdən sonra "JSON yüklə" düyməsini basıb state.json faylını yükləyin.</p>
+
+<section class="no-print grid">
+ <label>Ay<input type="month" id="ym"></label>
+ <label>Başlanğıc gün<input type="number" id="startDay" min="1" max="31"></label>
+ <label>Sabit Secondline (8:00–17:00)<select id="second"></select></label>
+ <label>Ümumi növbə kimdən başlasın<select id="gStart"></select></label>
+ <label>Firstline kimdən başlasın<select id="fStart"></select></label>
+ <label>Adı cədvəldə işarələ<select id="who"></select></label>
+</section>
+
+<details class="no-print">
+ <summary>Bayram və qeyri-iş günləri (təqvimdə seçim)</summary>
+ <div class="cal-head">
+  <span id="calLabel"></span>
+  <button type="button" class="ghost" id="clearMonthHol">Bu ayın bayramlarını təmizlə</button>
+ </div>
+ <div class="cal-grid" id="calGrid"></div>
+</details>
+
+<details class="no-print">
+ <summary>Əməkdaş siyahıları (hər sətirdə 1 ad)</summary>
+ <div class="grid">
+  <label>Ümumi, 10:00–19:00<textarea id="general"></textarea></label>
+  <label>Firstline, 8:00–17:00<textarea id="first"></textarea></label>
+ </div>
+</details>
+
+<details class="no-print">
+ <summary>Məzuniyyətlər</summary>
+ <div class="grid">
+  <label>Əməkdaş<select id="vName"></select></label>
+  <label>Başlayır<input type="date" id="vFrom"></label>
+  <label>Bitir (daxil olmaqla)<input type="date" id="vTo"></label>
+  <label>Aydını əvəz edən (Secondline əməkdaşı)<select id="vSub"></select></label>
+ </div>
+ <p></p><button id="vAdd">Məzuniyyət əlavə et</button>
+ <div id="vList"></div>
+</details>
+
+<div class="bar">
+ <button id="next">Növbəti ayı hazırla</button>
+ <button class="ghost" id="jsonExport">JSON yüklə (state.json)</button>
+ <button class="ghost" id="csv">CSV yüklə</button>
+ <button class="ghost" id="copy">Mətni kopyala</button>
+ <button class="ghost" id="reset">Sıfırla</button>
+ <span id="msg" role="status"></span>
+</div>
+<div id="warn"></div>
+
+<section>
+ <table id="plan">
+  <thead><tr><th>Tarix</th><th class="s2">Secondline 8–17</th><th class="s1">Firstline 8–17</th><th class="g">Ümumi 10–19</th></tr></thead>
+  <tbody id="rows"></tbody>
+ </table>
+</section>
+
+<details>
+ <summary>Bu ay kimə neçə növbə düşür</summary>
+ <table id="counts"></table>
+</details>
+</main>
+
+<script>
+const KEY="novbe_cedveli_state_v1";
+const DAYS=["Bazar","Bazar ertəsi","Çərşənbə axşamı","Çərşənbə","Cümə axşamı","Cümə","Şənbə"];
+const DOW_SHORT=["B.e","Ç.a","Ç","C.a","C","Ş","B"];
+const MONTHS=["Yanvar","Fevral","Mart","Aprel","May","İyun","İyul","Avqust","Sentyabr","Oktyabr","Noyabr","Dekabr"];
+const DEFAULTS={year:2027,month:1,startDay:1,fixedSecondline:"Aydin R. Haciyev",vac:[],gStart:"",fStart:"",holidays:[],
+generalList:["Aydin R. Haciyev","Rafiq R. Agayev","Arzu B. Valiyeva","Samo M. Isayev","Musa S. Hamidov","Murad A. Hasanli","Mirhuseyn E. Alakbarli","Nuhran A. Ocaqova","Aydin R. Fattayev","Afqan T. Cafarov","Anar R. Mehdiyev","Nargiz Z. Kisiyeva","Sabir M. Cafarov","Fidan M. Suleymanova","Said S. Qaniyev","Kamandar Y. Muradali","Nihad A. Mahammadli"],
+firstlineList:["Sabir M. Cafarov","Aydin R. Fattayev","Nargiz Z. Kisiyeva","Nuhran A. Ocaqova","Arzu B. Valiyeva","Said S. Qaniyev","Rafiq R. Agayev","Fidan M. Suleymanova"]};
+
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,"0");
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const uniq=a=>[...new Set(a.map(s=>s.trim()).filter(Boolean))];
+const fresh=()=>JSON.parse(JSON.stringify(DEFAULTS));
+let state=fresh(),rows=[],upcoming={},who="";
+let ready=false;
+
+const save=()=>{
+ if(!ready)return;
+ try{
+  localStorage.setItem(KEY,JSON.stringify(state));
+  say("Lokal yadda saxlandı");
+ }catch{
+  say("Yadda saxlanmadı");
+ }
+};
+
+async function load(){
+ const main=document.querySelector("main");main.inert=true;say("Yüklənir…");
+ try{
+  const res=await fetch(`./state.json?v=${Date.now()}`,{cache:"no-store"});
+  if(res.ok){
+   const diskState=await res.json();
+   state={...fresh(),...diskState};
+   try{localStorage.setItem(KEY,JSON.stringify(state))}catch{}
+  }else{
+   try{state={...fresh(),...JSON.parse(localStorage.getItem(KEY)||"{}")}}catch{}
+  }
+  if(state.daily!==undefined){state.fixedSecondline=state.daily||DEFAULTS.fixedSecondline;delete state.daily}
+  ready=true;$("msg").textContent="";
+ }catch{
+  try{state={...fresh(),...JSON.parse(localStorage.getItem(KEY)||"{}")}}catch{}
+  ready=true;$("msg").textContent="";
+ }
+ if(ready){main.inert=false;lists();sync();render()}
+}
+const say=t=>{$("msg").textContent=t;setTimeout(()=>$("msg").textContent="",2500)};
+
+function makeQueue(list,start,wait,keep){
+ let i=Math.max(0,list.indexOf(start));
+ const waiting=(wait||[]).filter(n=>list.includes(n));
+ return{
+  take(busy,away){
+   const w=waiting.findIndex(n=>!busy.includes(n)&&!away.has(n));
+   if(w>=0)return waiting.splice(w,1)[0];
+   for(let k=0;k<list.length;k++){
+    const n=list[i++%list.length];
+    if(away.has(n))continue;
+    if(!busy.includes(n))return n;
+    if(keep&&!waiting.includes(n))waiting.push(n);
+   }
+   return "—";
+  },
+  peek:()=>list[i%list.length]||"",
+  left:()=>[...waiting]
+ };
+}
+
+const pool=list=>uniq(list).filter(n=>n!==state.fixedSecondline);
+
+function build(){
+ const {year:y,month:m}=state;
+ const g=makeQueue(pool(state.generalList),state.gStart,state.gWait,true);
+ const f=makeQueue(pool(state.firstlineList),state.fStart,[],false);
+ rows=[];
+ for(let d=state.startDay;d<=new Date(y,m,0).getDate();d++){
+  const wd=new Date(y,m-1,d).getDay();
+  const r={iso:`${y}-${pad(m)}-${pad(d)}`,date:`${pad(d)}.${pad(m)}.${y}`,day:DAYS[wd],weekend:wd%6===0};
+  r.holiday=state.holidays.includes(r.iso);
+  r.off=r.weekend||r.holiday;
+  if(!r.off){
+   const vac=state.vac.filter(v=>v.from<=r.iso&&r.iso<=v.to);
+   const away=new Set(vac.map(v=>v.name));
+   r.away=[...away];
+   r.second=state.fixedSecondline;
+   if(away.has(r.second)){
+    const sub=vac.find(v=>v.name===state.fixedSecondline&&v.sub&&!away.has(v.sub))?.sub;
+    r.second=sub||"—";r.sub=!!sub;
+   }
+   r.general=g.take([r.second],away);
+   r.first=f.take([r.general,r.second],away);
+  }
+  rows.push(r);
+ }
+ upcoming={g:g.peek(),f:f.peek(),gw:g.left(),fw:f.left()};
+}
+
+function renderCalendar(){
+ const {year:y,month:m}=state;
+ const total=new Date(y,m,0).getDate();
+ const firstMonOffset=(new Date(y,m-1,1).getDay()+6)%7;
+ $("calLabel").textContent=`${MONTHS[m-1]} ${y} — qeyri-iş günü seçmək üçün günə klikləyin`;
+
+ let html=DOW_SHORT.map(d=>`<div class="cal-dow">${d}</div>`).join("");
+ for(let i=0;i<firstMonOffset;i++)html+=`<div class="cal-day empty"></div>`;
+
+ for(let d=1;d<=total;d++){
+  const wd=new Date(y,m-1,d).getDay();
+  const iso=`${y}-${pad(m)}-${pad(d)}`;
+  const wknd=wd%6===0;
+  const isHol=state.holidays.includes(iso);
+  const cls=["cal-day",wknd?"wknd":"",isHol?"is-hol":""].filter(Boolean).join(" ");
+  const tag=wknd?"OFF":isHol?"Bayram":"İş günü";
+  html+=`<button type="button" class="${cls}" data-iso="${iso}" ${wknd?"disabled":""}><span>${d}</span><small>${tag}</small></button>`;
+ }
+ $("calGrid").innerHTML=html;
+}
+
+function render(){
+ build();
+ renderCalendar();
+ const t=new Date(),today=`${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`;
+ const name=n=>n===who?`<mark>${esc(n)}</mark>`:esc(n);
+ $("title").textContent=`Növbətçi cədvəli, ${MONTHS[state.month-1]} ${state.year}`;
+ $("rows").innerHTML=rows.map(r=>`<tr class="${r.holiday?"hol":r.weekend?"off":""} ${r.iso===today?"today":""}">
+<td data-l="Tarix"><span><b>${r.date}</b><small>${r.day}</small>${r.away?.length?`<small>Məzuniyyət: ${r.away.map(esc).join(", ")}</small>`:""}</span></td>
+${r.off?`<td colspan="3">${r.holiday?"Bayram / qeyri-iş günü":"İstirahət"}</td>`:
+`<td class="s2" data-l="Secondline">${name(r.second)}${r.sub?"<small>əvəz edir</small>":""}</td><td class="s1" data-l="Firstline">${name(r.first)}</td><td class="g" data-l="Ümumi">${name(r.general)}</td>`}
+</tr>`).join("");
+
+ const c={};
+ rows.filter(r=>!r.off).forEach(r=>["second","first","general"].forEach((k,i)=>{
+  if(r[k]!=="—")(c[r[k]]??=[0,0,0])[i]++;
+ }));
+ $("counts").innerHTML="<tr><th>Ad</th><th>Secondline</th><th>Firstline</th><th>Ümumi</th></tr>"+
+  Object.entries(c).map(([n,v])=>`<tr><td>${name(n)}</td><td>${v.join("</td><td>")}</td></tr>`).join("");
+ $("warn").textContent=rows.length?"":"Bu ayda seçilən başlanğıc gün yoxdur. Daha kiçik gün yazın.";
+}
+
+function sync(){
+ const all=uniq([...state.generalList,...state.firstlineList]);
+ if(!all.includes(state.fixedSecondline))state.fixedSecondline=all[0]||"";
+ const fill=(id,list,val,empty)=>{
+  $(id).innerHTML=(empty?`<option value="">${empty}</option>`:"")+list.map(n=>`<option>${esc(n)}</option>`).join("");
+  $(id).value=list.includes(val)?val:"";
+ };
+ fill("second",all,state.fixedSecondline);
+ fill("gStart",pool(state.generalList),state.gStart,"Siyahının əvvəlindən");
+ fill("fStart",pool(state.firstlineList),state.fStart,"Siyahının əvvəlindən");
+ fill("vName",all,$("vName").value,"Seçin");
+ fill("vSub",pool(state.generalList).filter(n=>!state.firstlineList.includes(n)),$("vSub").value,"Seçin");
+ const d=x=>x.split("-").reverse().join(".");
+ $("vList").innerHTML=state.vac.map((v,i)=>`<div class="bar"><span>${esc(v.name)}: ${d(v.from)} – ${d(v.to)}${v.sub?`, əvəz edən ${esc(v.sub)}`:""}</span><button class="ghost" data-i="${i}">Sil</button></div>`).join("");
+ fill("who",all,who,"Heç kim");
+ $("ym").value=`${state.year}-${pad(state.month)}`;
+ $("startDay").value=state.startDay;
+}
+const lists=()=>{$("general").value=state.generalList.join("\n");$("first").value=state.firstlineList.join("\n")};
+const update=()=>{save();sync();render()};
+
+$("ym").onchange=e=>{const [y,m]=e.target.value.split("-").map(Number);if(y&&m){state.year=y;state.month=m}update()};
+$("startDay").onchange=e=>{state.startDay=Math.max(1,Math.min(31,parseInt(e.target.value)||1));update()};
+$("second").onchange=e=>{state.fixedSecondline=e.target.value;update()};
+$("gStart").onchange=e=>{state.gStart=e.target.value;state.gWait=[];update()};
+$("fStart").onchange=e=>{state.fStart=e.target.value;state.fWait=[];update()};
+$("who").onchange=e=>{who=e.target.value;render()};
+$("general").oninput=e=>{state.generalList=uniq(e.target.value.split("\n"));update()};
+$("first").oninput=e=>{state.firstlineList=uniq(e.target.value.split("\n"));update()};
+
+$("calGrid").onclick=e=>{
+ const btn=e.target.closest("button[data-iso]");
+ if(!btn||btn.disabled)return;
+ const iso=btn.dataset.iso;
+ state.holidays=state.holidays.includes(iso)?state.holidays.filter(x=>x!==iso):[...state.holidays,iso];
+ update();
+};
+$("clearMonthHol").onclick=()=>{
+ const prefix=`${state.year}-${pad(state.month)}-`;
+ state.holidays=state.holidays.filter(x=>!x.startsWith(prefix));
+ update();say("Bu ayın bayramları təmizləndi");
+};
+
+$("vAdd").onclick=()=>{
+ const name=$("vName").value,from=$("vFrom").value,to=$("vTo").value;
+ const main=name===state.fixedSecondline,sub=main?$("vSub").value:"";
+ if(!name||!from||!to||to<from)return say("Əməkdaşı və tarixləri düzgün seçin");
+ if(main&&!sub)return say("Secondline üçün əvəz edəni seçin");
+ state.vac=[...state.vac,{name,from,to,sub}];
+ $("vName").value=$("vFrom").value=$("vTo").value=$("vSub").value="";
+ update();
+};
+$("vList").onclick=e=>{const i=e.target.dataset.i;if(i===undefined)return;state.vac=state.vac.filter((_,k)=>k!==+i);update()};
+
+$("next").onclick=()=>{
+ state.gStart=upcoming.g;state.fStart=upcoming.f;state.gWait=upcoming.gw;state.fWait=upcoming.fw;state.startDay=1;
+ if(++state.month>12){state.month=1;state.year++}
+ update();say("Növbə qaldığı yerdən davam edir");
+};
+
+$("jsonExport").onclick=()=>{
+ const text=JSON.stringify(state,null,2);
+ const a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob([text],{type:"application/json"}));
+ a.download="state.json";a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+ say("state.json yükləndi");
+};
+
+const cells=r=>r.off?Array(3).fill(r.holiday?"Bayram":"İstirahət"):[r.second,r.first,r.general];
+$("csv").onclick=async()=>{
+ const q=v=>`"${String(v).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')}"`;
+ const data=[["Tarix","Gün","Secondline 8-17","Firstline 8-17","Ümumi 10-19"],...rows.map(r=>[r.date,r.day,...cells(r)])];
+ const text="\uFEFF"+data.map(x=>x.map(q).join(";")).join("\r\n");
+ const filename=`novbe_cedveli_${state.year}_${pad(state.month)}.csv`;
+ const a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob([text],{type:"text/csv"}));
+ a.download=filename;a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+$("copy").onclick=async()=>{
+ const text=rows.map(r=>`${r.date} (${r.day}): `+(r.off?cells(r)[0]:`2nd: ${r.second} | 1st: ${r.first} | 10-19: ${r.general}`)).join("\n");
+ try{await navigator.clipboard.writeText(text);say("Kopyalandı")}catch{say("Kopyalamaq alınmadı")}
+};
+let armed=0;
+$("reset").onclick=()=>{
+ if(Date.now()-armed>3000){armed=Date.now();return say("Hər şeyi silmək üçün bir də basın")}
+ state=fresh();who="";lists();update();say("Sıfırlandı");
+};
+
+load();
+</script>
+</body>
+</html>
