@@ -34,7 +34,7 @@ small{display:block;color:var(--muted)}
 #warn{color:var(--g);font-weight:600}
 #counts td,#counts th{padding:5px 8px}
 
-/* Təqvim (ayrı bayram seçimi) */
+/* Təqvim (ayrı qeyri-iş günü seçimi) */
 .cal-head{display:flex;justify-content:space-between;align-items:center;margin:12px 0 8px;gap:8px;flex-wrap:wrap}
 .cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .cal-dow{font-size:12px;font-weight:700;color:var(--muted);text-align:center;padding:4px 0}
@@ -71,10 +71,10 @@ small{display:block;color:var(--muted)}
 </section>
 
 <details class="no-print">
- <summary>Bayram və qeyri-iş günləri (təqvimdə seçim)</summary>
+ <summary>Qeyri-iş günləri (təqvimdə seçim)</summary>
  <div class="cal-head">
   <span id="calLabel"></span>
-  <button type="button" class="ghost" id="clearMonthHol">Bu ayın bayramlarını təmizlə</button>
+  <button type="button" class="ghost" id="clearMonthHol">Bu ayın qeyri-iş günlərini təmizlə</button>
  </div>
  <div class="cal-grid" id="calGrid"></div>
 </details>
@@ -204,154 +204,3 @@ function build(){
   r.off=r.weekend||r.holiday;
   if(!r.off){
    const vac=state.vac.filter(v=>v.from<=r.iso&&r.iso<=v.to);
-   const away=new Set(vac.map(v=>v.name));
-   r.away=[...away];
-   r.second=state.fixedSecondline;
-   if(away.has(r.second)){
-    const sub=vac.find(v=>v.name===state.fixedSecondline&&v.sub&&!away.has(v.sub))?.sub;
-    r.second=sub||"—";r.sub=!!sub;
-   }
-   r.general=g.take([r.second],away);
-   r.first=f.take([r.general,r.second],away);
-  }
-  rows.push(r);
- }
- upcoming={g:g.peek(),f:f.peek(),gw:g.left(),fw:f.left()};
-}
-
-function renderCalendar(){
- const {year:y,month:m}=state;
- const total=new Date(y,m,0).getDate();
- const firstMonOffset=(new Date(y,m-1,1).getDay()+6)%7;
- $("calLabel").textContent=`${MONTHS[m-1]} ${y} — qeyri-iş günü seçmək üçün günə klikləyin`;
-
- let html=DOW_SHORT.map(d=>`<div class="cal-dow">${d}</div>`).join("");
- for(let i=0;i<firstMonOffset;i++)html+=`<div class="cal-day empty"></div>`;
-
- for(let d=1;d<=total;d++){
-  const wd=new Date(y,m-1,d).getDay();
-  const iso=`${y}-${pad(m)}-${pad(d)}`;
-  const wknd=wd%6===0;
-  const isHol=state.holidays.includes(iso);
-  const cls=["cal-day",wknd?"wknd":"",isHol?"is-hol":""].filter(Boolean).join(" ");
-  const tag=wknd?"OFF":isHol?"Bayram":"İş günü";
-  html+=`<button type="button" class="${cls}" data-iso="${iso}" ${wknd?"disabled":""}><span>${d}</span><small>${tag}</small></button>`;
- }
- $("calGrid").innerHTML=html;
-}
-
-function render(){
- build();
- renderCalendar();
- const t=new Date(),today=`${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`;
- const name=n=>n===who?`<mark>${esc(n)}</mark>`:esc(n);
- $("title").textContent=`Növbətçi cədvəli, ${MONTHS[state.month-1]} ${state.year}`;
- $("rows").innerHTML=rows.map(r=>`<tr class="${r.holiday?"hol":r.weekend?"off":""} ${r.iso===today?"today":""}">
-<td data-l="Tarix"><span><b>${r.date}</b><small>${r.day}</small>${r.away?.length?`<small>Məzuniyyət: ${r.away.map(esc).join(", ")}</small>`:""}</span></td>
-${r.off?`<td colspan="3">${r.holiday?"Bayram / qeyri-iş günü":"İstirahət"}</td>`:
-`<td class="s2" data-l="Secondline">${name(r.second)}${r.sub?"<small>əvəz edir</small>":""}</td><td class="s1" data-l="Firstline">${name(r.first)}</td><td class="g" data-l="Ümumi">${name(r.general)}</td>`}
-</tr>`).join("");
-
- const c={};
- rows.filter(r=>!r.off).forEach(r=>["second","first","general"].forEach((k,i)=>{
-  if(r[k]!=="—")(c[r[k]]??=[0,0,0])[i]++;
- }));
- $("counts").innerHTML="<tr><th>Ad</th><th>Secondline</th><th>Firstline</th><th>Ümumi</th></tr>"+
-  Object.entries(c).map(([n,v])=>`<tr><td>${name(n)}</td><td>${v.join("</td><td>")}</td></tr>`).join("");
- $("warn").textContent=rows.length?"":"Bu ayda seçilən başlanğıc gün yoxdur. Daha kiçik gün yazın.";
-}
-
-function sync(){
- const all=uniq([...state.generalList,...state.firstlineList]);
- if(!all.includes(state.fixedSecondline))state.fixedSecondline=all[0]||"";
- const fill=(id,list,val,empty)=>{
-  $(id).innerHTML=(empty?`<option value="">${empty}</option>`:"")+list.map(n=>`<option>${esc(n)}</option>`).join("");
-  $(id).value=list.includes(val)?val:"";
- };
- fill("second",all,state.fixedSecondline);
- fill("gStart",pool(state.generalList),state.gStart,"Siyahının əvvəlindən");
- fill("fStart",pool(state.firstlineList),state.fStart,"Siyahının əvvəlindən");
- fill("vName",all,$("vName").value,"Seçin");
- fill("vSub",pool(state.generalList).filter(n=>!state.firstlineList.includes(n)),$("vSub").value,"Seçin");
- const d=x=>x.split("-").reverse().join(".");
- $("vList").innerHTML=state.vac.map((v,i)=>`<div class="bar"><span>${esc(v.name)}: ${d(v.from)} – ${d(v.to)}${v.sub?`, əvəz edən ${esc(v.sub)}`:""}</span><button class="ghost" data-i="${i}">Sil</button></div>`).join("");
- fill("who",all,who,"Heç kim");
- $("ym").value=`${state.year}-${pad(state.month)}`;
- $("startDay").value=state.startDay;
-}
-const lists=()=>{$("general").value=state.generalList.join("\n");$("first").value=state.firstlineList.join("\n")};
-const update=()=>{save();sync();render()};
-
-$("ym").onchange=e=>{const [y,m]=e.target.value.split("-").map(Number);if(y&&m){state.year=y;state.month=m}update()};
-$("startDay").onchange=e=>{state.startDay=Math.max(1,Math.min(31,parseInt(e.target.value)||1));update()};
-$("second").onchange=e=>{state.fixedSecondline=e.target.value;update()};
-$("gStart").onchange=e=>{state.gStart=e.target.value;state.gWait=[];update()};
-$("fStart").onchange=e=>{state.fStart=e.target.value;state.fWait=[];update()};
-$("who").onchange=e=>{who=e.target.value;render()};
-$("general").oninput=e=>{state.generalList=uniq(e.target.value.split("\n"));update()};
-$("first").oninput=e=>{state.firstlineList=uniq(e.target.value.split("\n"));update()};
-
-$("calGrid").onclick=e=>{
- const btn=e.target.closest("button[data-iso]");
- if(!btn||btn.disabled)return;
- const iso=btn.dataset.iso;
- state.holidays=state.holidays.includes(iso)?state.holidays.filter(x=>x!==iso):[...state.holidays,iso];
- update();
-};
-$("clearMonthHol").onclick=()=>{
- const prefix=`${state.year}-${pad(state.month)}-`;
- state.holidays=state.holidays.filter(x=>!x.startsWith(prefix));
- update();say("Bu ayın bayramları təmizləndi");
-};
-
-$("vAdd").onclick=()=>{
- const name=$("vName").value,from=$("vFrom").value,to=$("vTo").value;
- const main=name===state.fixedSecondline,sub=main?$("vSub").value:"";
- if(!name||!from||!to||to<from)return say("Əməkdaşı və tarixləri düzgün seçin");
- if(main&&!sub)return say("Secondline üçün əvəz edəni seçin");
- state.vac=[...state.vac,{name,from,to,sub}];
- $("vName").value=$("vFrom").value=$("vTo").value=$("vSub").value="";
- update();
-};
-$("vList").onclick=e=>{const i=e.target.dataset.i;if(i===undefined)return;state.vac=state.vac.filter((_,k)=>k!==+i);update()};
-
-$("next").onclick=()=>{
- state.gStart=upcoming.g;state.fStart=upcoming.f;state.gWait=upcoming.gw;state.fWait=upcoming.fw;state.startDay=1;
- if(++state.month>12){state.month=1;state.year++}
- update();say("Növbə qaldığı yerdən davam edir");
-};
-
-$("jsonExport").onclick=()=>{
- const text=JSON.stringify(state,null,2);
- const a=document.createElement("a");
- a.href=URL.createObjectURL(new Blob([text],{type:"application/json"}));
- a.download="state.json";a.click();
- setTimeout(()=>URL.revokeObjectURL(a.href),1000);
- say("state.json yükləndi");
-};
-
-const cells=r=>r.off?Array(3).fill(r.holiday?"Bayram":"İstirahət"):[r.second,r.first,r.general];
-$("csv").onclick=async()=>{
- const q=v=>`"${String(v).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')}"`;
- const data=[["Tarix","Gün","Secondline 8-17","Firstline 8-17","Ümumi 10-19"],...rows.map(r=>[r.date,r.day,...cells(r)])];
- const text="\uFEFF"+data.map(x=>x.map(q).join(";")).join("\r\n");
- const filename=`novbe_cedveli_${state.year}_${pad(state.month)}.csv`;
- const a=document.createElement("a");
- a.href=URL.createObjectURL(new Blob([text],{type:"text/csv"}));
- a.download=filename;a.click();
- setTimeout(()=>URL.revokeObjectURL(a.href),1000);
-};
-$("copy").onclick=async()=>{
- const text=rows.map(r=>`${r.date} (${r.day}): `+(r.off?cells(r)[0]:`2nd: ${r.second} | 1st: ${r.first} | 10-19: ${r.general}`)).join("\n");
- try{await navigator.clipboard.writeText(text);say("Kopyalandı")}catch{say("Kopyalamaq alınmadı")}
-};
-let armed=0;
-$("reset").onclick=()=>{
- if(Date.now()-armed>3000){armed=Date.now();return say("Hər şeyi silmək üçün bir də basın")}
- state=fresh();who="";lists();update();say("Sıfırlandı");
-};
-
-load();
-</script>
-</body>
-</html>
