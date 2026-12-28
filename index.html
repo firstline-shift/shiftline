@@ -2,58 +2,88 @@
 <html lang="az">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Növbətçi cədvəli</title>
 <style>
 :root{color-scheme:light;--bg:#eef2f4;--card:#fff;--text:#17262e;--muted:#5d6f79;--line:#d5dee3;--accent:#0b6e75;--on:#fff;--s2:#7a4fb5;--s1:#0b7a4b;--g:#b45a09;--off:#e4eaed;--hol:#fde8e8;--hi:#fff1a8}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#101a20;--card:#18252d;--text:#e4edf1;--muted:#9bb0ba;--line:#2e414c;--accent:#48c2c9;--on:#082a2d;--s2:#c4a1f2;--s1:#62d3a0;--g:#f2ad63;--off:#141f26;--hol:#42232a;--hi:#5c5214}}
-*{box-sizing:border-box}
+*{box-sizing:border-box;min-width:0}
+html,body{max-width:100%;overflow-x:hidden}
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 "Segoe UI",system-ui,sans-serif;padding:20px}
 main{max-width:1100px;margin:auto}
-h1{margin:0;font-size:28px}
-p{margin:4px 0 16px;color:var(--muted)}
+h1{margin:0;font-size:28px;overflow-wrap:anywhere}
+p{margin:4px 0 16px;color:var(--muted);overflow-wrap:anywhere}
 section,details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
 summary{cursor:pointer;font-weight:600}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
-label{font-size:13px;color:var(--muted);display:block}
-input,select,textarea{width:100%;margin-top:4px;padding:8px;font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:8px}
-textarea{min-height:200px}
-button{font:inherit;font-weight:600;padding:8px 14px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:var(--on);cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+label{font-size:13px;color:var(--muted);display:block;min-width:0}
+input,select,textarea{width:100%;max-width:100%;margin-top:4px;padding:8px;font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:8px;min-height:40px}
+textarea{min-height:170px}
+button{font:inherit;font-weight:600;padding:8px 14px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:var(--on);cursor:pointer;min-height:40px;max-width:100%}
 button.ghost{background:transparent;color:var(--accent)}
 :focus-visible{outline:3px solid var(--g);outline-offset:2px}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
-table{width:100%;border-collapse:collapse}
-th,td{padding:9px 8px;text-align:left;border-bottom:1px solid var(--line)}
-th{font-size:13px}
-.s2{color:var(--s2)}.s1{color:var(--s1)}.g{color:var(--g)}
-tr.off{background:var(--off);color:var(--muted)}
-tr.hol{background:var(--hol)}
-tr.today{box-shadow:inset 4px 0 var(--accent)}
-mark{background:var(--hi);color:inherit;border-radius:4px;padding:1px 4px;font-weight:700}
-small{display:block;color:var(--muted)}
-#warn{color:var(--g);font-weight:600}
-#counts td,#counts th{padding:5px 8px}
+.vac-item{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.vac-item:last-child{border-bottom:0}
+.vac-item span{overflow-wrap:anywhere;flex:1 1 220px}
 
-/* Təqvim (ayrı qeyri-iş günü seçimi) */
+/* Cədvəl və yapışqan başlıq */
+.table-wrap{overflow:auto;-webkit-overflow-scrolling:touch;max-height:72vh;border-radius:8px;border:1px solid var(--line)}
+table{width:100%;border-collapse:separate;border-spacing:0;min-width:620px}
+th,td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+thead th{position:sticky;top:0;z-index:20;background:var(--card);font-size:13px;font-weight:700;box-shadow:inset 0 -2px var(--line)}
+.s2{color:var(--s2)}.s1{color:var(--s1)}.g{color:var(--g)}
+tr.off td{background:var(--off);color:var(--muted)}
+tr.hol td{background:var(--hol)}
+tr:not(.off):not(.hol) td{background:var(--card)}
+tr.today td:first-child{box-shadow:inset 4px 0 var(--accent)}
+mark{background:var(--hi);color:inherit;border-radius:4px;padding:1px 4px;font-weight:700}
+small{display:block;color:var(--muted);overflow-wrap:anywhere}
+#warn{color:var(--g);font-weight:600;margin-bottom:8px}
+#counts{min-width:420px}
+#counts td,#counts th{padding:6px 8px}
+
+/* Təqvim */
 .cal-head{display:flex;justify-content:space-between;align-items:center;margin:12px 0 8px;gap:8px;flex-wrap:wrap}
 .cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .cal-dow{font-size:12px;font-weight:700;color:var(--muted);text-align:center;padding:4px 0}
-.cal-day{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:8px;padding:8px 6px;min-height:54px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;font-weight:600}
-.cal-day small{font-size:11px;font-weight:500}
+.cal-day{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:8px;padding:7px 5px;min-height:56px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;font-weight:600;text-align:left}
+.cal-day small{font-size:10px;line-height:1.15;font-weight:500}
 .cal-day.empty{border-color:transparent;background:transparent;cursor:default}
 .cal-day.wknd{background:var(--off);color:var(--muted);cursor:not-allowed}
 .cal-day.is-hol{background:var(--hol);border-color:#d97777;color:#991b1b}
 @media(prefers-color-scheme:dark){.cal-day.is-hol{color:#fecaca}}
 
+/* Telefon / kiçik ekran UI */
 @media(max-width:700px){
- body{padding:10px}
- #plan thead{display:none}
- #plan tr{display:block;padding:8px;border-bottom:1px solid var(--line)}
- #plan td{display:flex;justify-content:space-between;gap:10px;border:0;padding:3px 4px}
- #plan td::before{content:attr(data-l);color:var(--muted)}
- #plan td:empty{display:none}
+ body{padding:10px;font-size:14px}
+ h1{font-size:21px}
+ section,details{padding:11px;border-radius:10px}
+ .grid{grid-template-columns:1fr;gap:10px}
+ .bar button{flex:1 1 calc(50% - 4px);padding:9px 8px;font-size:13px}
+ #next{flex-basis:100%}
+ .cal-grid{gap:4px}
+ .cal-day{min-height:52px;padding:5px 3px;font-size:12px}
+ .cal-day small{font-size:9px;letter-spacing:-0.02em}
+ .table-wrap{max-height:68vh}
+ table{min-width:520px}
+ th,td{padding:8px 7px;font-size:13px}
+ #plan th:first-child,#plan td:first-child{position:sticky;left:0;z-index:15;min-width:106px;box-shadow:2px 0 0 var(--line)}
+ #plan thead th:first-child{z-index:30;background:var(--card)}
+ #plan tr.off td:first-child{background:var(--off)}
+ #plan tr.hol td:first-child{background:var(--hol)}
+ #plan tr:not(.off):not(.hol) td:first-child{background:var(--card)}
 }
-@media print{details,.bar,.no-print,p{display:none!important}body{background:#fff;padding:0;font-size:11px}section{border:0;padding:0}th,td{padding:3px 6px}}
+
+@media print{
+ details,.bar,.no-print,p{display:none!important}
+ body{background:#fff;padding:0;font-size:11px}
+ section{border:0;padding:0}
+ .table-wrap{overflow:visible;max-height:none;border:0}
+ table{min-width:0}
+ thead th,#plan th:first-child,#plan td:first-child{position:static;box-shadow:none}
+ th,td{padding:3px 6px}
+}
 </style>
 </head>
 <body>
@@ -110,15 +140,19 @@ small{display:block;color:var(--muted)}
 <div id="warn"></div>
 
 <section>
- <table id="plan">
-  <thead><tr><th>Tarix</th><th class="s2">Secondline 8–17</th><th class="s1">Firstline 8–17</th><th class="g">Ümumi 10–19</th></tr></thead>
-  <tbody id="rows"></tbody>
- </table>
+ <div class="table-wrap">
+  <table id="plan">
+   <thead><tr><th>Tarix</th><th class="s2">Secondline 8–17</th><th class="s1">Firstline 8–17</th><th class="g">Ümumi 10–19</th></tr></thead>
+   <tbody id="rows"></tbody>
+  </table>
+ </div>
 </section>
 
 <details>
  <summary>Bu ay kimə neçə növbə düşür</summary>
- <table id="counts"></table>
+ <div class="table-wrap">
+  <table id="counts"></table>
+ </div>
 </details>
 </main>
 
@@ -274,7 +308,7 @@ function sync(){
  fill("vName",all,$("vName").value,"Seçin");
  fill("vSub",pool(state.generalList).filter(n=>!state.firstlineList.includes(n)),$("vSub").value,"Seçin");
  const d=x=>x.split("-").reverse().join(".");
- $("vList").innerHTML=state.vac.map((v,i)=>`<div class="bar"><span>${esc(v.name)}: ${d(v.from)} – ${d(v.to)}${v.sub?`, əvəz edən ${esc(v.sub)}`:""}</span><button class="ghost" data-i="${i}">Sil</button></div>`).join("");
+ $("vList").innerHTML=state.vac.map((v,i)=>`<div class="vac-item"><span>${esc(v.name)}: ${d(v.from)} – ${d(v.to)}${v.sub?`, əvəz edən ${esc(v.sub)}`:""}</span><button class="ghost" data-i="${i}">Sil</button></div>`).join("");
  fill("who",all,who,"Heç kim");
  $("ym").value=`${state.year}-${pad(state.month)}`;
  $("startDay").value=state.startDay;
